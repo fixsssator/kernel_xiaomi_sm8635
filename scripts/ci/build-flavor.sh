@@ -112,7 +112,9 @@ fetch_driver() {
       local cnt; cnt=$(git -C KernelSU rev-list --count HEAD)
       [ "$cnt" -gt 100 ] || die "KernelSU-Next clone looks shallow (rev-list count $cnt)" ;;
     sukisu)
-      git clone --quiet -b "$SUKISU_BRANCH" "$SUKISU_REPO" KernelSU
+      git clone --quiet "$SUKISU_REPO" KernelSU
+      # susfs_new was removed upstream; use the audited commit directly.
+      git -C KernelSU fetch --quiet origin "$SUKISU_PIN"
       git -C KernelSU checkout --quiet "$SUKISU_PIN"
       # SukiSU derives KSU_VERSION from `git rev-list --count main`. Give it a
       # real main ref (pin + the kernel-side main commits) or it reports 13000.
@@ -226,6 +228,10 @@ case "$SUSFS" in
           fi
           check_rejects ;;
 esac
+if [ "$ROOT_ENGINE" != bakasu ]; then
+  bash scripts/susfs/integrate-compat.sh "$PWD/KernelSU"
+fi
+
 if [ -f KernelSU/kernel/hook/lsm_hook.c ]; then
   bash scripts/fix-lsm-hook-lto.sh KernelSU/kernel/hook/lsm_hook.c
 fi
